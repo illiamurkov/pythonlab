@@ -1,0 +1,8 @@
+﻿Эквивалентность при x \to 0,Пример применения
+\sin x \sim x,\lim \frac{\sin 3x}{x} = 3
+\tan x \sim x,—
+1 - \cos x \sim \frac{x^2}{2},—
+\ln(1 + x) \sim x,—
+e^x - 1 \sim x,—
+(1 + x)^\alpha - 1 \sim \alpha x,—
+"\arcsin x \sim x,\ \arctan x \sim x",—
