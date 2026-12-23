@@ -23,7 +23,7 @@ class InvalidSpecialtyError(FacultyError):
     pass
 
 
-MIN_GRADE = 4   # типо перевод на другой курс с 4 только
+MIN_GRADE = 4
 
 SPECIALNOSTI = {
     "РФ": "Радиофизика и информационные технологии",
@@ -33,34 +33,75 @@ SPECIALNOSTI = {
 }
 
 
+# ========== ФУНКЦИИ ЗАЩИТЫ ВВОДА ==========
+
+def input_non_empty(prompt: str) -> str:
+    """Запрашивает ввод, пока пользователь не введёт непустую строку."""
+    while True:
+        value = input(prompt).strip()
+        if value:
+            return value
+        print("ввод не может быть пустым, попробуйте ещё раз")
+
+
+def input_int(prompt: str) -> int:
+    """Запрашивает ввод, пока пользователь не введёт целое число."""
+    while True:
+        value = input(prompt).strip()
+        try:
+            return int(value)
+        except ValueError:
+            print("нужно ввести целое число, попробуйте ещё раз")
+
+
+def input_int_range(prompt: str, min_val: int, max_val: int) -> int:
+    """Запрашивает ввод целого числа в заданном диапазоне."""
+    while True:
+        value = input_int(prompt)
+        if min_val <= value <= max_val:
+            return value
+        print(f"число должно быть от {min_val} до {max_val}, попробуйте ещё раз")
+
+
+def input_choice(prompt: str, choices: list) -> str:
+    """Запрашивает ввод, пока пользователь не введёт одно из допустимых значений."""
+    while True:
+        value = input(prompt).strip()
+        if value in choices:
+            return value
+        print(f"допустимые значения: {choices}, попробуйте ещё раз")
+
+
+# ========== КЛАССЫ ==========
+
 class Predmet:
-    def init(self, name, control):
+    def __init__(self, name, control):
         self.name = name
         self.control = control
 
 
 class Kafedra:
-    def init(self, name):
+    def __init__(self, name):
         self.name = name
-        self.chitaet = {}     
+        self.chitaet = {}
 
 
 class Student:
-    def init(self, student_id, name, spec):
+    def __init__(self, student_id, name, spec):
         self.id = student_id
         self.name = name
         self.spec = spec
         self.semester = 1
-        self.ocenki = {}       
-        self.history = {}    
+        self.ocenki = {}
+        self.history = {}
 
 
 class Faculty:
-    def init(self, name):
+    def __init__(self, name):
         self.name = name
         self.specs = []
         self.kafedry = []
-        self.predmety = {}     
+        self.predmety = {}
         self.students = {}
         self.next_id = 1
 
@@ -84,8 +125,9 @@ class Faculty:
                     result.append(predmet_name)
         return result
 
-    # 1 зачисление
     def enroll_student(self, name, spec):
+        if not name or not name.strip():
+            raise FacultyError("ФИО не может быть пустым")
         if spec not in self.specs:
             raise InvalidSpecialtyError("такой специальности нет")
         student = Student(self.next_id, name, spec)
@@ -93,12 +135,10 @@ class Faculty:
         self.next_id += 1
         return student.id
 
-    # 2 отчисление
     def expel_student(self, student_id):
         self.get_student(student_id)
         del self.students[student_id]
 
-    # 3 запись на дисциплину
     def add_subject(self, student_id, predmet_name):
         student = self.get_student(student_id)
         kaf = self.find_department(predmet_name, student.spec)
@@ -110,7 +150,6 @@ class Faculty:
         student.ocenki[predmet_name] = None
         return kaf.name
 
-    # 4 удаление с дисциплины
     def remove_subject(self, student_id, predmet_name):
         student = self.get_student(student_id)
         if predmet_name not in student.ocenki:
@@ -119,7 +158,6 @@ class Faculty:
             raise FacultyError("по этой дисциплине уже стоит оценка, убрать нельзя")
         del student.ocenki[predmet_name]
 
-    # 5 выставление оценки
     def set_grade(self, student_id, predmet_name, grade):
         student = self.get_student(student_id)
         if predmet_name not in student.ocenki:
@@ -127,7 +165,7 @@ class Faculty:
         if grade < 0 or grade > 10:
             raise InvalidGradeError("оценка должна быть от 0 до 10")
         student.ocenki[predmet_name] = grade
-# 6 перевод в следующий семестр
+
     def next_semester(self, student_id):
         student = self.get_student(student_id)
         if len(student.ocenki) == 0:
@@ -144,7 +182,6 @@ class Faculty:
         student.semester += 1
         return student.semester
 
-    # все оценки студента
     def all_grades(self, student):
         result = []
         for sem in student.history:
@@ -191,7 +228,8 @@ class Faculty:
             f.write("\nСредний балл: " + str(round(avg, 2)) + "\n")
         f.close()
         return filename
-def predmet_report(self, predmet_name):
+
+    def predmet_report(self, predmet_name):
         kaf_predmeta = None
         for kaf in self.kafedry:
             if predmet_name in kaf.chitaet:
@@ -223,7 +261,6 @@ def predmet_report(self, predmet_name):
         return filename
 
 
-# данные факультета заранее
 def create_faculty():
     faculty = Faculty("Факультет радиофизики и компьютерных технологий")
     faculty.specs = list(SPECIALNOSTI.keys())
@@ -251,15 +288,15 @@ def create_faculty():
     faculty.predmety["Криптография"] = Predmet("Криптография", "экзамен")
     faculty.predmety["Физика"] = Predmet("Физика", "зачёт")
 
-    # несколько студентов для проверки
     faculty.enroll_student("Иванов Иван", "ПИ")
     faculty.enroll_student("Петров Пётр", "КБ")
     faculty.enroll_student("Сидорова Анна", "РФ")
     return faculty
-# меню
+
+
 def student_menu(faculty, student_id):
     student = faculty.get_student(student_id)
-    print("студент", student.name, SPECIALNOSTI[student.spec],  student.semester, "семестр")
+    print("студент", student.name, SPECIALNOSTI[student.spec], student.semester, "семестр")
     while True:
         print("\n1. записать на дисциплину")
         print("2. убрать с дисциплины")
@@ -268,34 +305,58 @@ def student_menu(faculty, student_id):
         print("5. ведомость студента в файл")
         print("6. отчислить")
         print("0. назад")
-        vibor = input("выбор: ")
+        vibor = input("выбор: ").strip()
         try:
             if vibor == "1":
                 print("доступные дисциплины:")
-                for p in faculty.available_subjects(student.spec):
+                available = faculty.available_subjects(student.spec)
+                if not available:
+                    print("  нет доступных дисциплин")
+                    continue
+                for p in available:
                     print("  ", p)
-                predmet_name = input("название дисциплины: ")
-                kaf_name = faculty.add_subject(student_id, predmet_name)
-                print("записан на", predmet_name, "(", kaf_name, ")")
+                predmet_name = input_non_empty("название дисциплины: ")
+                try:
+                    kaf_name = faculty.add_subject(student_id, predmet_name)
+                    print("записан на", predmet_name, "(", kaf_name, ")")
+                except FacultyError as e:
+                    print("ошибка:", e)
             elif vibor == "2":
+                if not student.ocenki:
+                    print("студент не записан ни на одну дисциплину")
+                    continue
                 for p in student.ocenki:
                     print("  ", p)
-                predmet_name = input("название дисциплины: ")
-                faculty.remove_subject(student_id, predmet_name)
-                print("студент убран с дисциплины", predmet_name)
+                predmet_name = input_non_empty("название дисциплины: ")
+                try:
+                    faculty.remove_subject(student_id, predmet_name)
+                    print("студент убран с дисциплины", predmet_name)
+                except FacultyError as e:
+                    print("ошибка:", e)
             elif vibor == "3":
+                has_ungraded = False
                 for p in student.ocenki:
                     if student.ocenki[p] is None:
                         print("  ", p, "- нет оценки")
+                        has_ungraded = True
                     else:
                         print("  ", p, "-", student.ocenki[p])
-                predmet_name = input("название дисциплины: ")
-                grade = int(input("оценка (0-10): "))
-                faculty.set_grade(student_id, predmet_name, grade)
-                print("оценка выставлена")
+                if not has_ungraded:
+                    print("по всем дисциплинам уже стоят оценки")
+                    continue
+                predmet_name = input_non_empty("название дисциплины: ")
+                grade = input_int_range("оценка (0-10): ", 0, 10)
+                try:
+                    faculty.set_grade(student_id, predmet_name, grade)
+                    print("оценка выставлена")
+                except FacultyError as e:
+                    print("ошибка:", e)
             elif vibor == "4":
-                sem = faculty.next_semester(student_id)
-                print("переведён в семестр", sem)
+                try:
+                    sem = faculty.next_semester(student_id)
+                    print("переведён в семестр", sem)
+                except FacultyError as e:
+                    print("ошибка:", e)
             elif vibor == "5":
                 filename = faculty.student_report(student_id)
                 print("ведомость сохранена в файл", filename)
@@ -309,43 +370,45 @@ def student_menu(faculty, student_id):
                 print("нет такого пункта")
         except FacultyError as e:
             print("ошибка:", e)
-        except ValueError:
-            print("ошибка: нужно ввести число")
 
 
 def main():
     faculty = create_faculty()
     while True:
-        print( faculty.name)
+        print("\n" + faculty.name)
         print("1. зачислить нового студента")
         print("2. работать со студентом (по id)")
         print("3. ведомость по дисциплине")
         print("0. выход")
-        vibor = input("выбор: ")
+        vibor = input("выбор: ").strip()
         try:
             if vibor == "1":
-                name = input("фио: ")
+                name = input_non_empty("фио: ")
                 print("специальности:")
                 for kod in SPECIALNOSTI:
                     print("  ", kod, "-", SPECIALNOSTI[kod])
-                spec = input("код специальности: ")
+                spec = input_choice("код специальности: ", list(SPECIALNOSTI.keys()))
                 student_id = faculty.enroll_student(name, spec)
                 print("зачислен, его id:", student_id)
             elif vibor == "2":
-                student_id = int(input("id студента: "))
-                student_menu(faculty, student_id)
+                student_id = input_int("id студента: ")
+                try:
+                    student_menu(faculty, student_id)
+                except StudentNotFound as e:
+                    print("ошибка:", e)
             elif vibor == "3":
-                predmet_name = input("название дисциплины: ")
-                filename = faculty.predmet_report(predmet_name)
-                print("ведомость сохранена в файл", filename)
+                predmet_name = input_non_empty("название дисциплины: ")
+                try:
+                    filename = faculty.predmet_report(predmet_name)
+                    print("ведомость сохранена в файл", filename)
+                except FacultyError as e:
+                    print("ошибка:", e)
             elif vibor == "0":
                 break
             else:
                 print("нет такого пункта")
         except FacultyError as e:
             print("ошибка:", e)
-        except ValueError:
-            print("ошибка: нужно ввести число")
 
 
 main()
