@@ -1,3 +1,4 @@
+#.\lab_3\task1_parsing\.venv\Scripts\python.exe .\lab_3\task1_parsing\parse.py
 import json
 import re
 from collections import Counter
